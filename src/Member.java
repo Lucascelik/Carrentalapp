@@ -11,6 +11,7 @@ public class Member {
         this.id =id;
         this.name = name;
         this.memberType = memberType;
+
     }
 
     public int getId(){

@@ -26,7 +26,7 @@ public class Rental {
     }
 
     @Override
-    public String tostring() {
+    public String toString() {
         return "Hyra: " + vehicle.getBrand() + " " + vehicle.getModel() + " (" +vehicle.getColor() +")" + " till " + member.getName() + " i " + days + " dagar, pris: " + price + " kr" + (active ? "(AKTIV)" : " (avslutad)");
 
     }

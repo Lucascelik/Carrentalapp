@@ -29,7 +29,7 @@ public abstract class Vehicle {
     public abstract String getVehicleType();
 
     @Override
-    public String tostring() {
+    public String toString() {
         return id + ":" + brand+" " + model + " (" + color +") [" + getVehicleType() +"] "
                 + (available ? "LEDIG" : "UTHYRD");
     }

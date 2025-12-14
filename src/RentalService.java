@@ -1,20 +1,23 @@
+
+
 import java.util.ArrayList;
 import java.util.List;
+
 public class RentalService {
     private MemberRegistry memberRegistry;
     private Fleet fleet;
     private List<Rental> rentals = new ArrayList<>();
 
-    public RentalService(MemberRegistry memberRegistry,Fleet fleet,{
+    public RentalService(MemberRegistry memberRegistry, Fleet fleet) {
         this.memberRegistry = memberRegistry;
         this.fleet = fleet;
     }
 
-    public Rental rentVehicle(int memberId, int vehicleId, int days){
+    public Rental rentVehicle(int memberId, int vehicleId, int days) {
         Member m = memberRegistry.findById(memberId);
         Vehicle vehicle = fleet.FindById(vehicleId);
 
-        if (m == null || vehicle == || !vehicle.isAvailable()){
+        if (m == null || vehicle == null || !vehicle.isAvailable()) {
             return null;
         }
 
@@ -29,32 +32,34 @@ public class RentalService {
     }
 
     private PricePolicy choosePolicy(Member m) {
-        if ("business" .equalsIgnoreCase(m.getMemberType())) {
+        if ("business".equalsIgnoreCase(m.getMemberType())) {
             return new BusinessPricePolicy();
         } else {
             return new StandardPricePolicy();
         }
     }
-    public boolean returnVehicle(int memberId, int vehicleId) {
-        return rentals.stream()
-                .filter(Rental::isActive)
-                .filter(r -> r.getMember().getId() == memberId &&
-                        r.getVehicle().getId() == vehicleId)
-                .findFirst()
-                .map(r -> {
-                    r.close();
-                    return true;
-                })
-                .orElse(false);
 
+    public boolean returnVehicle(int memberId, int vehicleId) {
+        for (Rental r : rentals) {
+            if (r.isActive()
+                    && r.getMember().getId() == memberId
+                    && r.getVehicle().getId() == vehicleId) {
+                r.close();
+                return true;
+            }
+        }
+        return false;
     }
+
     public List<Rental> getAllRentals() {
         return rentals;
-
     }
+
     public double getTotalIncome() {
-        return rentals.stream()
-                .mapToDouble(Rental::getPrice)
-                .sum();
+        double sum = 0;
+        for (Rental r : rentals) {
+            sum += r.getPrice();
+        }
+        return sum;
     }
 }
