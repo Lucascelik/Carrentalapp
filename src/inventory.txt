@@ -1,0 +1,4 @@
+1;ECONOMY;Toyota;Yaris;Röd
+2;ECONOMY;Volkswagen;Polo;Vit
+3;SUV;Volvo;XC60;Svart
+4;SUV;BMW;X3;Blå

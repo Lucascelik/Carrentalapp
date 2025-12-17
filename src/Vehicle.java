@@ -12,11 +12,16 @@ public abstract class Vehicle {
         this.color = color;
     }
 
-    public int getId() {return id;}
-    public String getBrand() {return brand;}
-    public String getModel() {return model;}
-    public String getColor() {return color;}
-    public boolean isAvailable() {return available;}
+    public int getId() { return id; }
+    public String getBrand() { return brand; }
+    public String getModel() { return model; }
+    public String getColor() { return color; }
+
+    public void setColor(String color) {
+        this.color = color;
+    }
+
+    public boolean isAvailable() { return available; }
 
     public void rentout() {
         this.available = false;
@@ -30,7 +35,7 @@ public abstract class Vehicle {
 
     @Override
     public String toString() {
-        return id + ":" + brand+" " + model + " (" + color +") [" + getVehicleType() +"] "
+        return id + ":" + brand + " " + model + " (" + color + ") [" + getVehicleType() + "] "
                 + (available ? "LEDIG" : "UTHYRD");
     }
 }

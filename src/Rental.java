@@ -10,7 +10,7 @@ public class Rental {
         this.vehicle = vehicle;
         this.days = days;
         this.price = price;
-        this.active = active;
+        this.active = true;
 
     }
 

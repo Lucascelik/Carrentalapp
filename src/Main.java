@@ -1,28 +1,22 @@
 import javafx.application.Application;
-import javafx.scene.control.TextArea;
-import javafx.scene.layout.Border;
-import javafx.stage.Stage;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextInputDialog;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
 
-import java.util.Locale;
 import java.util.Optional;
-
 
 public class Main extends Application {
 
     private MemberRegistry memberRegistry;
+    private MembershipService membershipService;
     private Fleet fleet;
     private RentalService rentalService;
 
     private TextArea outputArea;
+    private ListView<String> listView; // uppfyller ListView-kravet
 
     private int nextMemberId = 1;
     private int nextVehicleId = 1;
@@ -30,155 +24,254 @@ public class Main extends Application {
     @Override
     public void start(Stage primaryStage) {
         memberRegistry = new MemberRegistry();
+        membershipService = new MembershipService(memberRegistry);
+
         fleet = new Fleet();
         rentalService = new RentalService(memberRegistry, fleet);
 
-        seedData();
+        loadDataFromFiles();
 
         Label title = new Label("Biluthyrning");
-        title.setStyle("-fx-font-size: 24px -fx-font-weight: bold;");
+        title.setStyle("-fx-font-size: 24px; -fx-font-weight: bold;");
 
         outputArea = new TextArea();
         outputArea.setEditable(false);
         outputArea.setWrapText(true);
-        outputArea.setPrefRowCount(15);
-        outputArea.setText("Välkommen till LucasBilar!\n" + "Vad behöver du hjälp med idag?\n\n");
+        outputArea.setPrefRowCount(14);
+
+        listView = new ListView<>();
+        listView.setPrefHeight(180);
 
         Button btnAddMember = new Button("1. Lägg till medlem");
         btnAddMember.setMaxWidth(Double.MAX_VALUE);
         btnAddMember.setOnAction(e -> handleAddMember());
 
-        Button btnShowMembers = new Button("2. Visa alla medlemmar");
+        Button btnFindMember = new Button("2. Sök medlem (ID)");
+        btnFindMember.setMaxWidth(Double.MAX_VALUE);
+        btnFindMember.setOnAction(e -> handleFindMember());
+
+        Button btnUpdateMember = new Button("3. Ändra medlem");
+        btnUpdateMember.setMaxWidth(Double.MAX_VALUE);
+        btnUpdateMember.setOnAction(e -> handleUpdateMember());
+
+        Button btnShowMembers = new Button("4. Visa alla medlemmar");
         btnShowMembers.setMaxWidth(Double.MAX_VALUE);
         btnShowMembers.setOnAction(e -> handleShowMembers());
 
-        Button btnAddVehicle = new Button("3. Lägg till bil");
+        Button btnAddVehicle = new Button("5. Lägg till bil");
         btnAddVehicle.setMaxWidth(Double.MAX_VALUE);
-        btnAddVehicle.setOnAction(e->handleAddVehicle());
+        btnAddVehicle.setOnAction(e -> handleAddVehicle());
 
-        Button btnShowVehicle = new Button("4. Visa alla bilar");
-        btnShowVehicle.setMaxWidth(Double.MAX_VALUE);
-        btnShowVehicle.setOnAction(e -> handleShowVehicles());
+        Button btnUpdateVehicle = new Button("6. Ändra bil (färg)");
+        btnUpdateVehicle.setMaxWidth(Double.MAX_VALUE);
+        btnUpdateVehicle.setOnAction(e -> handleUpdateVehicle());
 
-        Button btnRentVehicle = new Button("5. Hyr bil");
+        Button btnShowVehicles = new Button("7. Visa alla bilar + lediga");
+        btnShowVehicles.setMaxWidth(Double.MAX_VALUE);
+        btnShowVehicles.setOnAction(e -> handleShowVehicles());
+
+        Button btnFilterSUV = new Button("8. Filtrera: visa SUV");
+        btnFilterSUV.setMaxWidth(Double.MAX_VALUE);
+        btnFilterSUV.setOnAction(e -> handleShowOnlySUV());
+
+        Button btnRentVehicle = new Button("9. Hyr bil");
         btnRentVehicle.setMaxWidth(Double.MAX_VALUE);
-        btnRentVehicle.setOnAction(e -> handleRentvehicles());
+        btnRentVehicle.setOnAction(e -> handleRentVehicles());
 
-        Button btnReturnVehicles = new Button("6. Återlämna bil");
-        btnReturnVehicles.setMaxWidth(Double.MAX_VALUE);
-        btnReturnVehicles.setOnAction(e -> handleReturnVehicles());
+        Button btnReturnVehicle = new Button("10. Återlämna bil");
+        btnReturnVehicle.setMaxWidth(Double.MAX_VALUE);
+        btnReturnVehicle.setOnAction(e -> handleReturnVehicles());
 
-        Button btnShowRentals = new Button("7. Visa alla hyror");
+        Button btnShowRentals = new Button("11. Visa alla hyror");
         btnShowRentals.setMaxWidth(Double.MAX_VALUE);
         btnShowRentals.setOnAction(e -> handleShowRentals());
 
-        Button btnTotalIncome = new Button("8. Visa totala intäkter");
+        Button btnTotalIncome = new Button("12. Visa totala intäkter");
         btnTotalIncome.setMaxWidth(Double.MAX_VALUE);
         btnTotalIncome.setOnAction(e -> handleTotalIncome());
 
         Button btnClear = new Button("Rensa fönster");
         btnClear.setMaxWidth(Double.MAX_VALUE);
-        btnClear.setOnAction(e -> outputArea.clear());
+        btnClear.setOnAction(e -> {
+            outputArea.clear();
+            listView.getItems().clear();
+        });
 
         VBox menuBox = new VBox(8,
                 btnAddMember,
+                btnFindMember,
+                btnUpdateMember,
                 btnShowMembers,
+                new Separator(),
                 btnAddVehicle,
-                btnShowVehicle,
+                btnUpdateVehicle,
+                btnShowVehicles,
+                btnFilterSUV,
+                new Separator(),
                 btnRentVehicle,
-                btnReturnVehicles,
+                btnReturnVehicle,
                 btnShowRentals,
                 btnTotalIncome,
-                btnClear);
+                btnClear
+        );
         menuBox.setPadding(new Insets(10));
-        menuBox.setPrefWidth(220);
+        menuBox.setPrefWidth(250);
 
         HBox topBox = new HBox(title);
         topBox.setAlignment(Pos.CENTER);
-        topBox.setPadding(new Insets(10, 10, 5,10));
+        topBox.setPadding(new Insets(10, 10, 5, 10));
+
+        VBox centerBox = new VBox(8,
+                new Label("(presentation):"),
+                listView,
+                new Label("Logg:"),
+                outputArea
+        );
+        centerBox.setPadding(new Insets(10));
 
         BorderPane root = new BorderPane();
         root.setTop(topBox);
         root.setLeft(menuBox);
-        root.setCenter(outputArea);
-        BorderPane.setMargin(outputArea, new Insets(10));
+        root.setCenter(centerBox);
 
-        Scene scene = new Scene(root,900,500);
+        Scene scene = new Scene(root, 980, 650);
         primaryStage.setTitle("LucasBilarAB");
         primaryStage.setScene(scene);
         primaryStage.show();
 
+        outputArea.appendText("Välkommen!\n");
+        outputArea.appendText("LucasbilarABdatabas.\n\n");
+        outputArea.appendText("Inlästa medlemmar: " + membershipService.getAll().size() + "\n");
+        outputArea.appendText("Inlästa bilar: " + fleet.getAll().size() + "\n\n");
     }
 
-    private void seedData() {
-        memberRegistry.addMember(new Member(1, "Liam Celik", "standard"));
-        memberRegistry.addMember(new Member(2, "Wigellkoncernen AB", "business"));
+    private void loadDataFromFiles() {
+        membershipService.loadFromFile("src/members.txt");
+        fleet.loadFromFile("src/inventory.txt");
 
-        nextMemberId = 3;
+        nextMemberId = memberRegistry.getAll().stream()
+                .mapToInt(Member::getId)
+                .max()
+                .orElse(0) + 1;
 
-        fleet.addVehicle(new EconomyCar(1, "Toyota", "Yaris", "Röd"));
-        fleet.addVehicle(new EconomyCar(2, "Volkswagen", "Polo", "Vit"));
-        fleet.addVehicle(new SuvCar(3, "Volvo", "XC60", "Svart"));
-        fleet.addVehicle(new SuvCar(4, "BMW", "X3", "Blå"));
-
-        nextVehicleId = 5;
+        nextVehicleId = fleet.getAll().stream()
+                .mapToInt(Vehicle::getId)
+                .max()
+                .orElse(0) + 1;
     }
+
 
     private void handleAddMember() {
         String name = askForString("Ny medlem", "Ange namn:");
-        if (name == null || name.isEmpty()) {
+        if (name == null || name.trim().isEmpty()) return;
+
+        String type = askForString("Medlemstyp", "Ange medlemstyp (standard/business):");
+        if (type == null || type.trim().isEmpty()) return;
+
+        Member m = new Member(nextMemberId++, name.trim(), type.trim().toLowerCase());
+        membershipService.addMember(m);
+
+        outputArea.appendText("Medlem tillagd: " + m + "\n\n");
+    }
+
+    private void handleFindMember() {
+        Integer id = askForInt("Sök medlem", "Ange medlems-id:");
+        if (id == null) return;
+
+        Member m = membershipService.findById(id);
+        if (m == null) {
+            outputArea.appendText("Ingen medlem med id " + id + "\n\n");
+            listView.getItems().setAll("Ingen medlem hittades");
+        } else {
+            outputArea.appendText("Hittade: " + m + "\n\n");
+            listView.getItems().setAll(m.toString());
+        }
+    }
+
+    private void handleUpdateMember() {
+        Integer id = askForInt("Ändra medlem", "Ange medlems-id:");
+        if (id == null) return;
+
+        Member m = membershipService.findById(id);
+        if (m == null) {
+            outputArea.appendText("Ingen medlem med id " + id + "\n\n");
             return;
         }
 
-        String type = askForString("Medlemstyp", "Ange medlemstyp (standard/bussines");
-        if (type == null || type.isEmpty()) {
-            return;
-        }
+        String newName = askForString("Ändra medlem", "Nytt namn (tomt = oförändrat):");
+        if (newName != null && !newName.trim().isEmpty()) m.setName(newName.trim());
 
-        Member m = new Member(nextMemberId++,name, type.toLowerCase());
-        memberRegistry.addMember(m);
-        outputArea.appendText("Medlem tillagd: " + m + "\n");
+        String newType = askForString("Ändra medlem", "Ny typ (standard/business, tomt = oförändrat):");
+        if (newType != null && !newType.trim().isEmpty()) m.setMemberType(newType.trim().toLowerCase());
+
+        outputArea.appendText("Uppdaterad: " + m + "\n\n");
+        listView.getItems().setAll(m.toString());
     }
 
     private void handleShowMembers() {
         outputArea.appendText("Alla medlemmar:\n");
-        for (Member m : memberRegistry.getAll()){
+        listView.getItems().clear();
+
+        for (Member m : membershipService.getAll()) {
             outputArea.appendText(" – " + m + "\n");
+            listView.getItems().add(m.toString());
         }
         outputArea.appendText("\n");
     }
 
+
     private void handleAddVehicle() {
         String brand = askForString("Ny bil", "Ange bilmärke:");
-        if (brand == null || brand.isEmpty()) return;
+        if (brand == null || brand.trim().isEmpty()) return;
 
         String model = askForString("Ny bil", "Ange modell:");
-        if (model == null || model.isEmpty()) return;
+        if (model == null || model.trim().isEmpty()) return;
 
         String color = askForString("Ny bil", "Ange färg:");
-        if (color == null || color.isEmpty()) return;
+        if (color == null || color.trim().isEmpty()) return;
 
-        String type = askForString("Biltyp", "Ange bilty (Economy/SUV):");
-        if (type == null || type.isEmpty()) return;
+        String type = askForString("Biltyp", "Ange biltyp (ECONOMY/SUV):");
+        if (type == null || type.trim().isEmpty()) return;
 
         Vehicle vehicle;
-        if (type.equalsIgnoreCase("Economy")) {
-            vehicle = new EconomyCar(nextVehicleId++, brand, model, color);
+        if (type.equalsIgnoreCase("ECONOMY")) {
+            vehicle = new EconomyCar(nextVehicleId++, brand.trim(), model.trim(), color.trim());
         } else if (type.equalsIgnoreCase("SUV")) {
-            vehicle = new SuvCar(nextVehicleId++, brand, model, color);
+            vehicle = new SuvCar(nextVehicleId++, brand.trim(), model.trim(), color.trim());
         } else {
-            outputArea.appendText("Ogiltig biltyp.\n");
+            outputArea.appendText("Ogiltig biltyp. Skriv ECONOMY eller SUV.\n\n");
             return;
         }
 
         fleet.addVehicle(vehicle);
-        outputArea.appendText("Bil tillagd: " + vehicle + "\n");
+        outputArea.appendText("Bil tillagd: " + vehicle + "\n\n");
+        listView.getItems().setAll(vehicle.toString());
+    }
+
+    private void handleUpdateVehicle() {
+        Integer id = askForInt("Ändra bil", "Ange bil-id:");
+        if (id == null) return;
+
+        Vehicle v = fleet.FindById(id);
+        if (v == null) {
+            outputArea.appendText("Ingen bil med id " + id + "\n\n");
+            return;
+        }
+
+        String newColor = askForString("Ändra bil", "Ny färg (tomt = oförändrat):");
+        if (newColor != null && !newColor.trim().isEmpty()) v.setColor(newColor.trim());
+
+        outputArea.appendText("Uppdaterad bil: " + v + "\n\n");
+        listView.getItems().setAll(v.toString());
     }
 
     private void handleShowVehicles() {
         outputArea.appendText("Alla bilar i flottan:\n");
+        listView.getItems().clear();
+
         for (Vehicle v : fleet.getAll()) {
             outputArea.appendText(" — " + v + "\n");
+            listView.getItems().add(v.toString());
         }
         outputArea.appendText("\n");
 
@@ -187,10 +280,23 @@ public class Main extends Application {
             outputArea.appendText(" — " + v + "\n");
         }
         outputArea.appendText("\n");
-
     }
 
-    private void handleRentvehicles() {
+    private void handleShowOnlySUV() {
+        outputArea.appendText("SUV-bilar (filter):\n");
+        listView.getItems().clear();
+
+        for (Vehicle v : fleet.getAll()) {
+            if (v instanceof SuvCar) {
+                outputArea.appendText(" — " + v + "\n");
+                listView.getItems().add(v.toString());
+            }
+        }
+        outputArea.appendText("\n");
+    }
+
+
+    private void handleRentVehicles() {
         Integer memberId = askForInt("Hyra bil", "Ange medlems-id:");
         if (memberId == null) return;
 
@@ -202,39 +308,44 @@ public class Main extends Application {
 
         Rental rental = rentalService.rentVehicle(memberId, vehicleId, days);
         if (rental == null) {
-            outputArea.appendText("Kunde inte skapa hyra. Kontrollera medlem, bil eller tilgänglighet.\n");
+            outputArea.appendText("Kunde inte skapa hyra. Kontrollera medlem, bil eller tillgänglighet.\n\n");
         } else {
             outputArea.appendText("Ny hyra skapad:\n" + rental + "\n\n");
         }
     }
 
-    private void handleReturnVehicles(){
+    private void handleReturnVehicles() {
         Integer memberId = askForInt("Återlämna bil", "Ange medlems-id:");
         if (memberId == null) return;
 
-        Integer vehicleId = askForInt("Åtelämna bil","Ange bil-id:");
+        Integer vehicleId = askForInt("Återlämna bil", "Ange bil-id:");
         if (vehicleId == null) return;
 
-        boolean ok = rentalService.returnVehicle(memberId,vehicleId);
+        boolean ok = rentalService.returnVehicle(memberId, vehicleId);
         if (ok) {
-            outputArea.appendText("Bil återlämnad.\n");
+            outputArea.appendText("Bil återlämnad.\n\n");
         } else {
-            outputArea.appendText("Ingen aktiv hyra hittades för angivet medlems-id och bil-id.\n");
+            outputArea.appendText("Ingen aktiv hyra hittades för angivet medlems-id och bil-id.\n\n");
         }
     }
 
     private void handleShowRentals() {
         outputArea.appendText("Alla hyror:\n");
-        for (Rental r : rentalService.getAllRentals()){
+        listView.getItems().clear();
+
+        for (Rental r : rentalService.getAllRentals()) {
             outputArea.appendText(" — " + r + "\n");
+            listView.getItems().add(r.toString());
         }
         outputArea.appendText("\n");
     }
 
     private void handleTotalIncome() {
         double income = rentalService.getTotalIncome();
-        outputArea.appendText("Totala intäkter:" + income + "kr\n\n");
+        outputArea.appendText("Totala intäkter: " + income + " kr\n\n");
+        listView.getItems().setAll("Totala intäkter: " + income + " kr");
     }
+
 
     private String askForString(String title, String question) {
         TextInputDialog dialog = new TextInputDialog();
@@ -246,16 +357,15 @@ public class Main extends Application {
         return result.orElse(null);
     }
 
-    private Integer askForInt(String title, String question){
-        while(true) {
-            String s = askForString(title, question);
-            if (s == null){
-                return null;
-            }
+    private Integer askForInt(String title, String question) {
+        String q = question;
+        while (true) {
+            String s = askForString(title, q);
+            if (s == null) return null;
             try {
                 return Integer.parseInt(s.trim());
             } catch (NumberFormatException e) {
-                question = question + "(Skriv ett heltal)";
+                q = question + " (Skriv ett heltal)";
             }
         }
     }
@@ -263,5 +373,4 @@ public class Main extends Application {
     public static void main(String[] args) {
         launch(args);
     }
-
 }
